@@ -1,13 +1,22 @@
 import { useState, useCallback, type DragEvent } from "react";
-import { Upload, X, FileUp, Loader2 } from "lucide-react";
+import { Upload, FileUp, Loader2, AlertCircle } from "lucide-react";
 import { uploadDocument } from "../api/client";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 
 interface Props {
+  open: boolean;
   onClose: () => void;
   onUploaded: () => void;
 }
 
-export function DocumentUpload({ onClose, onUploaded }: Props) {
+export function DocumentUpload({ open, onClose, onUploaded }: Props) {
   const [isDragging, setIsDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,8 +36,8 @@ export function DocumentUpload({ onClose, onUploaded }: Props) {
       try {
         await uploadDocument(file);
         onUploaded();
-      } catch (e: any) {
-        setError(e.message || "Upload failed");
+      } catch (e: unknown) {
+        setError((e as Error).message || "Upload failed");
       } finally {
         setUploading(false);
         setProgress(null);
@@ -50,67 +59,69 @@ export function DocumentUpload({ onClose, onUploaded }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md mx-4 overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-          <h2 className="text-base font-semibold text-gray-900">Upload Document</h2>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
-          >
-            <X size={20} />
-          </button>
-        </div>
+    <Dialog open={open} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Upload className="size-4" />
+            Upload Document
+          </DialogTitle>
+          <DialogDescription>
+            Upload a PDF to use as a reference for your conversations.
+          </DialogDescription>
+        </DialogHeader>
 
-        <div className="p-5">
-          <div
-            onDrop={handleDrop}
-            onDragOver={handleDragOver}
-            onDragLeave={() => setIsDragging(false)}
-            className={`border-2 border-dashed rounded-xl p-8 text-center transition-colors ${
-              isDragging
-                ? "border-blue-400 bg-blue-50"
-                : "border-gray-200 hover:border-gray-300"
-            }`}
-          >
-            {uploading ? (
-              <div className="flex flex-col items-center gap-3">
-                <Loader2 size={32} className="text-blue-500 animate-spin" />
-                <p className="text-sm text-gray-600">{progress}</p>
-              </div>
-            ) : (
-              <>
-                <FileUp
-                  size={32}
-                  className={`mx-auto mb-3 ${isDragging ? "text-blue-500" : "text-gray-300"}`}
-                />
-                <p className="text-sm text-gray-600 mb-1">
-                  Drag & drop a PDF here, or{" "}
-                  <label className="text-blue-600 cursor-pointer hover:underline font-medium">
-                    browse
-                    <input
-                      type="file"
-                      accept=".pdf"
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) handleFile(file);
-                      }}
-                    />
-                  </label>
-                </p>
-                <p className="text-xs text-gray-400">PDF files only</p>
-              </>
-            )}
-          </div>
-
-          {error && (
-            <div className="mt-3 px-3 py-2 bg-red-50 border border-red-200 rounded-lg">
-              <p className="text-xs text-red-600">{error}</p>
+        <div
+          onDrop={handleDrop}
+          onDragOver={handleDragOver}
+          onDragLeave={() => setIsDragging(false)}
+          className={cn(
+            "border-2 border-dashed rounded-xl p-8 text-center transition-colors",
+            isDragging
+              ? "border-primary bg-primary/5"
+              : "border-border hover:border-muted-foreground/40"
+          )}
+        >
+          {uploading ? (
+            <div className="flex flex-col items-center gap-3">
+              <Loader2 className="size-8 text-primary animate-spin" />
+              <p className="text-sm text-muted-foreground">{progress}</p>
             </div>
+          ) : (
+            <>
+              <FileUp
+                className={cn(
+                  "mx-auto mb-3 size-8",
+                  isDragging ? "text-primary" : "text-muted-foreground/40"
+                )}
+              />
+              <p className="text-sm text-muted-foreground mb-1">
+                Drag & drop a PDF here, or{" "}
+                <label className="text-primary cursor-pointer hover:underline font-medium">
+                  browse
+                  <input
+                    type="file"
+                    accept=".pdf"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleFile(file);
+                    }}
+                  />
+                </label>
+              </p>
+              <p className="text-xs text-muted-foreground/60">PDF files only</p>
+            </>
           )}
         </div>
-      </div>
-    </div>
+
+        {error && (
+          <div className="flex items-start gap-2 px-3 py-2 bg-destructive/10 border border-destructive/20 rounded-lg">
+            <AlertCircle className="size-4 text-destructive mt-0.5 flex-shrink-0" />
+            <p className="text-xs text-destructive">{error}</p>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }

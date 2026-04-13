@@ -139,15 +139,14 @@ export default function App() {
         />
       }
     >
-      {showUpload && (
-        <DocumentUpload
-          onClose={() => setShowUpload(false)}
-          onUploaded={() => {
-            refreshDocuments();
-            setShowUpload(false);
-          }}
-        />
-      )}
+      <DocumentUpload
+        open={showUpload}
+        onClose={() => setShowUpload(false)}
+        onUploaded={() => {
+          refreshDocuments();
+          setShowUpload(false);
+        }}
+      />
       <div className="flex flex-col h-full">
         <ChatWindow messages={messages} isStreaming={isStreaming} />
         <MessageInput onSend={handleSend} disabled={isStreaming} />
