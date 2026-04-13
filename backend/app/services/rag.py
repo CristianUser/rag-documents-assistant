@@ -1,4 +1,5 @@
 from typing import AsyncGenerator
+import re
 
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
@@ -137,7 +138,7 @@ async def stream_rag_response(
 
     context = build_context(chunks)
     chat_history = build_chat_history(history_messages)
-    citations = build_citations(chunks)
+    all_citations = build_citations(chunks)
 
     llm = _get_llm()
     chain = prompt | llm
@@ -152,6 +153,13 @@ async def stream_rag_response(
         if token:
             full_response += token
             yield {"type": "token", "content": token}
+
+    # Only surface citations for pages the LLM actually referenced in its response.
+    # The prompt instructs the model to use [Page X] notation, so we parse that.
+    mentioned_pages = set(re.findall(r"\[Page\s+(\d+)\]", full_response, re.IGNORECASE))
+    filtered = [c for c in all_citations if str(c["page_number"]) in mentioned_pages]
+    # Fall back to all retrieved citations if the LLM used an unexpected format.
+    citations = filtered if filtered else all_citations
 
     yield {"type": "citations", "citations": citations}
     yield {"type": "done", "full_response": full_response}
